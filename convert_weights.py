@@ -1,5 +1,6 @@
 import argparse
 import hashlib
+import shutil
 from collections import OrderedDict
 
 import torch
@@ -26,7 +27,7 @@ def main():
             readable_hash = hashlib.sha256(bytes).hexdigest()
             print("Hash: ", readable_hash)
 
-        torch.save(new_state_dict, ARGS.save_to[:-5] + f"-{readable_hash[:8]}.ckpt")
+        shutil.copyfile(ARGS.save_to, ARGS.save_to[:-5] + f"-{readable_hash[:8]}.ckpt")
 
 
 if __name__ == "__main__":
@@ -49,7 +50,7 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--hash",
-        type=bool,
+        action=argparse.BooleanOptionalAction,
         default=True,
         help="option to save hash in name",
     )
