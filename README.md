@@ -300,17 +300,41 @@ unzip jigsaw-unintended-bias-in-toxicity-classification.zip -d jigsaw-unintended
 kaggle competitions download -c jigsaw-multilingual-toxic-comment-classification
 unzip jigsaw-multilingual-toxic-comment-classification.zip -d jigsaw-multilingual-toxic-comment-classification
 
+cd ..  # back to the repository root
 ```
 ## Start Training
- ### Toxic Comment Classification Challenge
+### Toxic Comment Classification Challenge
 
- ```bash
+The BERT config expects a validation CSV, but the competition download
+does not include one. For experiments, hold out 10% of the training rows
+and leave the test set untouched. The following example writes both splits
+and a copy of the config to `jigsaw_data/bert_split/`. Run it from the
+repository root with the development dependencies installed.
 
-# combine test.csv and test_labels.csv
-python preprocessing_utils.py --test_csv jigsaw_data/jigsaw-toxic-comment-classification-challenge/test.csv --update_test
+```bash
+python - <<'PY'
+import json
+from pathlib import Path
 
-python train.py --config configs/Toxic_comment_classification_BERT.json
+import pandas as pd
+
+config = json.loads(Path("configs/Toxic_comment_classification_BERT.json").read_text())
+args = config["dataset"]["args"]
+data = pd.read_csv(args["train_csv_file"])
+val = data.sample(frac=0.1, random_state=0)
+
+out = Path("jigsaw_data/bert_split")
+out.mkdir(exist_ok=True)
+data.drop(val.index).to_csv(out / "train.csv", index=False)
+val.to_csv(out / "val.csv", index=False)
+args["train_csv_file"] = str(out / "train.csv")
+args["test_csv_file"] = str(out / "val.csv")  # train.py uses this for validation
+(out / "config.json").write_text(json.dumps(config, indent=2))
+PY
+
+python train.py --config jigsaw_data/bert_split/config.json
 ```
+
  ### Unintended Bias in Toxicicity Challenge
 
 ```bash
