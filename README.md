@@ -370,11 +370,18 @@ tensorboard --logdir=./saved
 
 This challenge is evaluated on the mean AUC score of all the labels.
 
+For evaluation only, run the following from the repository root. Keep
+`test.csv` and `test_labels.csv` in the same directory and in matching row
+order: the script copies labels by position, not by ID.
+
 ```bash
-
-python evaluate.py --checkpoint saved/lightning_logs/checkpoints/example_checkpoint.pth --test_csv test.csv
-
+python preprocessing_utils.py --test_csv jigsaw_data/jigsaw-toxic-comment-classification-challenge/test.csv --update_test
 ```
+
+This writes `test_updated.csv` next to the two original files without
+changing either of them. This is the labeled test set for `--test_csv`
+in [the evaluator](model_eval/evaluate.py), not the validation split.
+
 ### Unintended Bias in Toxicicity Challenge
 
 This challenge is evaluated on a novel bias metric that combines different AUC scores to balance overall performance. More information on this metric [here](https://www.kaggle.com/c/jigsaw-unintended-bias-in-toxicity-classification/overview/evaluation).
