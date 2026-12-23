@@ -7,12 +7,13 @@ from detoxify import Detoxify
 
 def load_input_text(input_obj):
     """Checks input_obj is either the path to a txt file or a text string.
-    If input_obj is a txt file it returns a list of strings."""
+    If input_obj is a UTF-8 txt file it returns a list of strings."""
 
     if isinstance(input_obj, str) and os.path.isfile(input_obj):
         if not input_obj.endswith(".txt"):
             raise ValueError("Invalid file type: only txt files supported.")
-        text = open(input_obj).read().splitlines()
+        with open(input_obj, encoding="utf-8-sig") as f:
+            text = f.read().splitlines()
     elif isinstance(input_obj, str):
         text = input_obj
     else:
