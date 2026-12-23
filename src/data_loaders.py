@@ -69,6 +69,12 @@ class JigsawData(Dataset):
             target.update({label: 0 for label in target if 0 <= target[label] < threshold})
         return target
 
+    def _get_text(self, entry):
+        for column in ("translated", "comment_text_en"):
+            if entry.get(column) is not None:
+                return entry[column]
+        return entry["comment_text"]
+
 
 class JigsawDataOriginal(JigsawData):
     """Dataloader for the original Jigsaw Toxic Comment Classification Challenge.
@@ -140,12 +146,7 @@ class JigsawDataBias(JigsawData):
         entry = self.data[index]
         text_id = entry["id"]
 
-        if "translated" in entry:
-            text = entry["translated"]
-        elif "comment_text_en" in entry:
-            text = entry["comment_text_en"]
-        else:
-            text = entry["comment_text"]
+        text = self._get_text(entry)
 
         target_dict = self.filter_entry_labels(
             entry,
@@ -204,12 +205,7 @@ class JigsawDataMultilingual(JigsawData):
         meta = {}
         entry = self.data[index]
         text_id = entry["id"]
-        if "translated" in entry:
-            text = entry["translated"]
-        elif "comment_text_en" in entry:
-            text = entry["comment_text_en"]
-        else:
-            text = entry["comment_text"]
+        text = self._get_text(entry)
 
         target_dict = {label: 1 if entry[label] >= 0.5 else 0 for label in self.classes}
         meta["target"] = torch.tensor(list(target_dict.values()), dtype=torch.int32)
