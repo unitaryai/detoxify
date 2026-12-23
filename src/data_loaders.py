@@ -5,6 +5,13 @@ import torch
 from torch.utils.data.dataset import Dataset
 from tqdm import tqdm
 
+CHANGE_NAMES = {
+    "target": "toxicity",
+    "toxic": "toxicity",
+    "identity_hate": "identity_attack",
+    "severe_toxic": "severe_toxicity",
+}
+
 
 class JigsawData(Dataset):
     """Base dataloader for the Jigsaw Toxic Comment Classification Challenges."""
@@ -23,12 +30,6 @@ class JigsawData(Dataset):
         return len(self.data)
 
     def load_data(self, csv_file):
-        change_names = {
-            "target": "toxicity",
-            "toxic": "toxicity",
-            "identity_hate": "identity_attack",
-            "severe_toxic": "severe_toxicity",
-        }
         if isinstance(csv_file, list):
             files = []
             for file in tqdm(csv_file):
@@ -37,7 +38,7 @@ class JigsawData(Dataset):
                     chunks.append(chunk)
 
                 file_df = pd.concat(chunks, axis=0)
-                filtered_change_names = {k: v for k, v in change_names.items() if k in file_df.columns}
+                filtered_change_names = {k: v for k, v in CHANGE_NAMES.items() if k in file_df.columns}
                 if len(filtered_change_names) > 0:
                     file_df.rename(columns=filtered_change_names, inplace=True)
                 file_df = file_df.astype({"id": "string"})
@@ -46,7 +47,7 @@ class JigsawData(Dataset):
             final_df = pd.concat(files, join="outer")
         elif isinstance(csv_file, str):
             final_df = pd.read_csv(csv_file)
-            filtered_change_names = {k: v for k, v in change_names.items() if k in final_df.columns}
+            filtered_change_names = {k: v for k, v in CHANGE_NAMES.items() if k in final_df.columns}
             if len(filtered_change_names) > 0:
                 final_df.rename(columns=filtered_change_names, inplace=True)
         else:
@@ -59,6 +60,8 @@ class JigsawData(Dataset):
             data_labels = pd.read_csv(test_csv_file[:-4] + "_labels.csv")
             for category in data_labels.columns[1:]:
                 val_set[category] = data_labels[category]
+                if category in CHANGE_NAMES:
+                    val_set[CHANGE_NAMES[category]] = data_labels[category]
         val_set = datasets.Dataset.from_pandas(val_set)
         return val_set
 
@@ -103,9 +106,9 @@ class JigsawDataOriginal(JigsawData):
         text_id = entry["id"]
         text = entry["comment_text"]
 
-        target_dict = {label: value for label, value in entry.items() if label in self.classes}
+        target = [entry[label] for label in self.classes if label in entry]
 
-        meta["multi_target"] = torch.tensor(list(target_dict.values()), dtype=torch.int32)
+        meta["multi_target"] = torch.tensor(target, dtype=torch.int32)
         meta["text_id"] = text_id
 
         return text, meta
