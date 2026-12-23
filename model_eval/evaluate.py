@@ -77,7 +77,7 @@ def test_classifier(config, dataset, checkpoint_path, device="cuda:0"):
         "targets": targets.tolist(),
         "auc_scores": auc_scores,
         "mean_auc": mean_auc,
-        "ids": [i.tolist() for i in ids],
+        "ids": [i.tolist() if torch.is_tensor(i) else i for i in ids],
     }
 
     return results
